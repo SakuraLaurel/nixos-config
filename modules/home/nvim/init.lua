@@ -61,7 +61,6 @@ vim.api.nvim_create_autocmd('PackChanged', {
 })
 
 local gh = function(repo) return 'https://github.com/' .. repo end
-local cb = function(repo) return 'https://codeberg.org/' .. repo end
 
 vim.pack.add({
     { src = gh('rose-pine/neovim'),                name = 'rose-pine' },
@@ -78,10 +77,6 @@ vim.pack.add({
     gh('MeanderingProgrammer/render-markdown.nvim'),
     gh('gaoDean/autolist.nvim'),
     gh('windwp/nvim-autopairs'),
-    -- nvim-dap-view 依赖 nvim-dap 主分支的 listeners.on_session。
-    cb('mfussenegger/nvim-dap'),
-    cb('mfussenegger/nvim-dap-python'),
-    { src = gh('igorlfs/nvim-dap-view'), version = vim.version.range('1') },
 })
 vim.cmd.packadd('nvim.undotree')
 
@@ -123,7 +118,6 @@ require('blink.cmp').setup({
     signature = { enabled = true },
 })
 require('fzf-lua').register_ui_select()
-require('dap-view').setup({ auto_toggle = true, virtual_text = { enabled = true } })
 require('conform').setup({
     default_format_opts = { lsp_format = 'fallback' },
     -- C++ 保留手动格式化。
@@ -165,30 +159,6 @@ vim.lsp.config('lua_ls', {
 })
 vim.lsp.enable({ 'ty', 'ruff', 'clangd', 'lua_ls', 'jsonls', 'tombi', 'rumdl' })
 vim.diagnostic.config({ severity_sort = true, virtual_text = true, float = { source = 'if_many' } })
-
-local dap = require('dap')
-require('dap-python').setup(vim.fn.executable('debugpy-adapter') == 1 and 'debugpy-adapter' or 'uv')
-if vim.fn.has('mac') == 1 then
-    dap.adapters.native = vim.fn.executable('lldb-dap') == 1
-        and { type = 'executable', command = 'lldb-dap' }
-        or { type = 'executable', command = 'xcrun', args = { 'lldb-dap' } }
-else
-    dap.adapters.native = {
-        type = 'executable',
-        command = 'gdb',
-        args = { '--interpreter=dap', '--eval-command', 'set print pretty on' },
-    }
-end
-dap.configurations.cpp = {
-    {
-        name = 'Launch',
-        type = 'native',
-        request = 'launch',
-        cwd = '${workspaceFolder}',
-        program = function() return vim.fn.input('Executable: ', vim.fn.getcwd() .. '/', 'file') end,
-    },
-}
-dap.configurations.c = dap.configurations.cpp
 
 vim.api.nvim_create_autocmd('TextYankPost', { callback = function() vim.hl.on_yank() end })
 
@@ -243,16 +213,3 @@ map('n', '<leader>gd', '<Cmd>CodeDiff<CR>', 'Git changes')
 map('n', '<leader>gf', '<Cmd>CodeDiff file HEAD<CR>', 'Git diff file vs HEAD')
 map('n', '<leader>gh', '<Cmd>CodeDiff history<CR>', 'Git history')
 map('x', '<leader>gh', ':CodeDiff history<cr>', 'Git history of selection')
-
-map('n', '<leader>dc', dap.continue, 'Debug: start/continue')
-map('n', '<leader>db', dap.toggle_breakpoint, 'Debug: toggle breakpoint')
-map('n', '<leader>dB', function()
-    dap.set_breakpoint(vim.fn.input('Condition: '))
-end, 'Debug: conditional breakpoint')
-map('n', '<leader>di', dap.step_into, 'Debug: step into')
-map('n', '<leader>do', dap.step_over, 'Debug: step over')
-map('n', '<leader>dO', dap.step_out, 'Debug: step out')
-map('n', '<leader>dr', dap.run_last, 'Debug: run last')
-map('n', '<leader>dq', dap.terminate, 'Debug: terminate')
-map('n', '<leader>dv', '<Cmd>DapViewToggle<CR>', 'Debug: toggle view')
-map('n', '<leader>dw', '<Cmd>DapViewWatch<CR>', 'Debug: watch expression')

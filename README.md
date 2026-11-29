@@ -7,7 +7,7 @@ i5-12400 台式机，Plasma 6、Wayland 和 Fcitx5。仓库放在 `~/nixos-confi
 | 命令 | 用途 |
 | --- | --- |
 | `rebuild` | 按当前 `flake.lock` 重建并切换系统，可在任意目录执行 |
-| `update` | 更新 `flake.lock`，随后重建并切换 |
+| `update` | 更新 `flake.lock`，随后重建并切换系统 |
 | `nix fmt` | 在仓库根目录格式化 Nix 文件 |
 | `proxy-on` / `proxy-off` | 切换 KDE 和当前 Bash 的代理，新开的 Bash 跟随 KDE |
 | `mihomo-update` | 手动更新订阅、重启 mihomo，显示最近的更新日志 |
@@ -24,6 +24,7 @@ i5-12400 台式机，Plasma 6、Wayland 和 Fcitx5。仓库放在 `~/nixos-confi
 - `modules/nixos/desktop.nix` 管桌面、字体、输入法和 Brave。`ddns-go.nix` 管动态 DNS。
 - **代理**的系统服务和订阅目录在 `modules/nixos/mihomo.nix`，下载和校验在同目录的 `mihomo-subscription-update.sh`。KDE 和 Bash 共用的地址在 `modules/home/proxy-client.nix`，终端命令在同目录的 `proxy-client.bash`。
 - **Neovim** 直接读取 `modules/home/nvim/`。改 Lua 后重开编辑器即可，回滚系统代仍会读取当前工作树。用 `:PackUpdate` 升级插件后一起提交 `nvim-pack-lock.json`。
+- **dsh** 使用 `llm-agents.nix` 打包的生产依赖和 NixOS V8 兼容补丁。dsh 和用户命令行共用 nixpkgs 的 `nodejs_latest`、随附的 npm 和 `pnpm`，版本随 `flake.lock` 更新。`nix build .#dsh` 构建时会检查包内是否夹带其他代理 CLI，并启动 Inspector 验证兼容性。
 
 ## 代理与 DDNS
 
@@ -44,7 +45,7 @@ dev=$(ip -6 route show default | awk '{print $5; exit}'); ip -6 addr show dev "$
 - Plasma 会在激活时重置受管文件中的手动修改。面板布局、时钟、代理开关和截图目录可以在 GUI 调。壁纸需放在 `~/Pictures/bliss.jpg`。
 - `Ctrl+Alt+T` 打开 Ghostty。US 键盘用 `Alt+Shift+5` 截全屏、`Alt+Shift+3` 截活动窗口、`Alt+Shift+4` 截选区。
 - Brave 硬解可在播放视频时用 `sudo intel_gpu_top` 看 Video 引擎，或在 `brave://media-internals` 看解码器。
-- dsh 的终端界面首次需要运行 `dsh plugin --profile tui add @deepseek-harness-tui/dsh-tui`，之后用 `dsh tui` 打开。
+- 安装 dsh 的终端界面用 `pnpm add -g @deepseek-harness-tui/dsh-tui`。运行 `dsh-tui`（或 `dst`）打开，首次启动会自动安装同版本的 profile 插件。
 - SSH 仅接受公钥。更换 `~/.ssh/authorized_keys` 时保留现有会话，用新会话验证。
 - root 和 sakura 共用 `/etc/nixos/sakura-password-hash`。改密码用 `sudo sh -c 'umask 077; mkpasswd > /etc/nixos/sakura-password-hash'`，再执行 `rebuild`。
 

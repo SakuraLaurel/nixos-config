@@ -28,8 +28,6 @@ in
     ../../modules/nixos/mihomo.nix
   ];
 
-  nixpkgs.config.allowUnfreePackages = [ "qq" ];
-
   nix = {
     settings = {
       experimental-features = [
@@ -122,6 +120,7 @@ in
   environment.systemPackages = with pkgs; [
     git
     neovim
+    nodejs_latest
     unzip
     usb-modeswitch
     htop

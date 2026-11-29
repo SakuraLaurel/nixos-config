@@ -1,5 +1,6 @@
 {
   config,
+  laurelPackages,
   pkgs,
   ...
 }:
@@ -33,8 +34,7 @@ in
       ninja
       pkg-config
       gdb
-      python3
-      python3Packages.debugpy
+      python315
 
       # Neovim 调用的外部工具
       tree-sitter
@@ -42,7 +42,7 @@ in
       ruff
       ty
       lua-language-server
-      vscode-json-languageserver
+      laurelPackages.vscode-json-languageserver
       biome
       tombi
       rumdl
@@ -51,9 +51,7 @@ in
       ripgrep
       wl-clipboard
 
-      deepseek-harness
-      pnpm
-      qq
+      laurelPackages.dsh
       bootClean
     ];
 
@@ -82,6 +80,8 @@ in
       core.editor = "nvim";
     };
   };
+
+  programs.pnpm.enable = true;
 
   programs.uv = {
     enable = true;

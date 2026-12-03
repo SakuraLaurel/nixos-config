@@ -8,7 +8,7 @@ _sakura_proxy() {
     mode=$3
     kwriteconfig6 "${key[@]}" --notify "$mode" || return
   else
-    mode=$(kreadconfig6 "${key[@]}") || return
+    mode=$(kreadconfig6 "${key[@]}" --default 0) || return
   fi
 
   case $mode in

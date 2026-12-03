@@ -9,7 +9,7 @@ i5-12400 台式机，Plasma 6、Wayland 和 Fcitx5。仓库放在 `~/nixos-confi
 | `rebuild` | 按当前 `flake.lock` 重建并切换系统，可在任意目录执行 |
 | `update` | 更新 `flake.lock`，随后重建并切换系统 |
 | `nix fmt` | 在仓库根目录格式化 Nix 文件 |
-| `proxy-on` / `proxy-off` | 切换 KDE 和当前 Bash 的代理，新开的 Bash 跟随 KDE |
+| `proxy-on` / `proxy-off` | 切换 KDE 和当前 Bash 的手动代理，新开的交互式 Bash 跟随这个开关 |
 | `mihomo-update` | 下载并校验订阅，随后重启 mihomo |
 | `boot-clean` | 删除系统 profile 的全部历史代，只保留当前代，再重写启动菜单并回收空间 |
 | `sudo fwupdmgr refresh && sudo fwupdmgr update` | 检查并安装设备固件更新 |
@@ -23,7 +23,7 @@ i5-12400 台式机，Plasma 6、Wayland 和 Fcitx5。仓库放在 `~/nixos-confi
 - `hosts/laurel/` 管主机。引导、网络和数据盘在 `default.nix`，账户在 `users.nix`，用户包和 Plasma 偏好在 `home.nix`。
 - `modules/nixos/desktop.nix` 管桌面、字体、输入法和 Brave。`ddns-go.nix` 管动态 DNS。
 - **代理**用 `modules/nixos/mihomo.nix` 启用 NixOS 的 mihomo 服务。KDE 和 Bash 共用的地址在 `modules/home/proxy-client.nix`，切换代理和手动更新订阅的命令在同目录的 `proxy-client.bash`。
-- **Neovim** 直接读取 `modules/home/nvim/`。改 Lua 后重开编辑器即可，回滚系统代仍会读取当前工作树。用 `:PackUpdate` 升级插件后一起提交 `nvim-pack-lock.json`。
+- **Neovim** 直接读取 `modules/home/nvim/`。改 Lua 后重开编辑器即可，回滚系统代仍会读取当前工作树。用 `:lua vim.pack.update()` 查看插件更新，确认后提交 `nvim-pack-lock.json`。
 - **dsh** 使用 Numtide 的 `llm-agents.nix`。dsh、JSON 语言服务器和命令行共用 nixpkgs 的 `nodejs_26`。npm 随 Node 提供，pnpm 来自同一份 nixpkgs。版本由 `flake.lock` 锁定。
 
 ## 代理与 DDNS
@@ -42,7 +42,7 @@ dev=$(ip -6 route show default | awk '{print $5; exit}'); ip -6 addr show dev "$
 
 ## 桌面与登录
 
-- Plasma 会在激活时重置受管文件中的手动修改。面板布局、时钟、代理开关和截图目录可以在 GUI 调。壁纸需放在 `~/Pictures/bliss.jpg`。
+- Plasma 会在激活时重置受管文件中的手动修改。面板布局、时钟、代理开关和截图目录可以在 GUI 调。桌面壁纸用 `~/Pictures/bliss.jpeg`，锁屏壁纸用 `~/Pictures/bliss.jpg`。
 - `Ctrl+Alt+T` 打开 Ghostty。US 键盘用 `Alt+Shift+5` 截全屏、`Alt+Shift+3` 截活动窗口、`Alt+Shift+4` 截选区。
 - Brave 硬解可在播放视频时用 `sudo intel_gpu_top` 看 Video 引擎，或在 `brave://media-internals` 看解码器。
 - 运行 `dsh-tui` 或 `dst` 打开终端界面。`flake.lock` 的 `dsh-tui-src` 决定插件版本。Home Manager 提供命令，dsh 的插件管理器在首次使用及版本切换时更新 `~/.dsh/profiles/dsh-tui` 里的同一份插件。

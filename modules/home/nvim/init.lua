@@ -1,7 +1,5 @@
 assert(vim.fn.has('nvim-0.12') == 1, 'This configuration requires Neovim 0.12+')
 
-local is_nixos = vim.fn.filereadable('/etc/NIXOS') == 1
-
 vim.g.mapleader = ' '
 
 for name, value in pairs({
@@ -32,31 +30,13 @@ for name, value in pairs({
 end
 vim.schedule(function() vim.o.clipboard = 'unnamedplus' end)
 
-local function build_codediff(path)
-    for _, argv in ipairs({
-        { 'cmake', '-S',      '.',     '-B',       'build',       '-DCMAKE_BUILD_TYPE=Release' },
-        { 'cmake', '--build', 'build', '--target', 'vscode_diff', '--parallel',                '2' },
-    }) do
-        local result = vim.system(argv, { cwd = path, text = true }):wait()
-        assert(result.code == 0, 'CodeDiff build failed:\n' .. (result.stderr or '') .. (result.stdout or ''))
-    end
-    -- 加载器优先选带版本号的旧库，清掉它才会加载本地编译的版本。
-    for _, library in ipairs(vim.fn.glob(path .. '/libvscode_diff_*.so', false, true)) do
-        assert(vim.uv.fs_unlink(library))
-    end
-end
-
 -- 钩子要早于 vim.pack.add 注册，才能处理首次安装。
 vim.api.nvim_create_autocmd('PackChanged', {
     callback = function(ev)
         local data = ev.data
-        if data.kind ~= 'install' and data.kind ~= 'update' then return end
-        if data.spec.name == 'nvim-treesitter' then
-            if not data.active then vim.cmd.packadd('nvim-treesitter') end
-            vim.cmd('TSUpdate')
-        elseif data.spec.name == 'codediff.nvim' and is_nixos then
-            build_codediff(data.path)
-        end
+        if data.spec.name ~= 'nvim-treesitter' or data.kind == 'delete' then return end
+        if not data.active then vim.cmd.packadd('nvim-treesitter') end
+        vim.cmd('TSUpdate')
     end,
 })
 
@@ -79,15 +59,6 @@ vim.pack.add({
     gh('windwp/nvim-autopairs'),
 })
 vim.cmd.packadd('nvim.undotree')
-
--- 迁移已有插件时不会触发 PackChanged，需补建本地库。
-if is_nixos then
-    for _, plugin in ipairs(vim.pack.get({ 'codediff.nvim' })) do
-        local ready = vim.fn.filereadable(plugin.path .. '/CMakeLists.txt') == 1
-        local built = vim.fn.filereadable(plugin.path .. '/libvscode_diff.so') == 1
-        if ready and not built then build_codediff(plugin.path) end
-    end
-end
 
 vim.cmd.colorscheme('rose-pine-dawn')
 

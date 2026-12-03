@@ -67,8 +67,6 @@ in
     networkmanager.enable = true;
   };
 
-  services.ddns-go.enable = true;
-
   # Wi-Fi 连接勾选「忽略自动 DNS」，避免并行查询 DHCP 下发的 DNS。
   services.resolved = {
     enable = true;

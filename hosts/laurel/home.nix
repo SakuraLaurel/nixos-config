@@ -98,7 +98,7 @@ in
     overrideConfig = true;
     resetFilesExclude = [ "plasmashellrc" ]; # 保留 Plasma 迁移记录。
 
-    workspace.wallpaper = "${config.home.homeDirectory}/Pictures/bliss.jpg";
+    workspace.wallpaper = "${config.home.homeDirectory}/Pictures/bliss.jpeg";
     # overrideConfig 会重置壁纸，每次登录都要重新应用。
     startup.desktopScript."wallpaper_picture".runAlways = true;
 
@@ -135,6 +135,7 @@ in
     };
 
     kscreenlocker = {
+      appearance.wallpaper = "${config.home.homeDirectory}/Pictures/bliss.jpg";
       autoLock = false;
       lockOnResume = false;
       lockOnStartup = false;
@@ -174,7 +175,7 @@ in
     enable = true;
     shellAliases = {
       rebuild = ''nixos-rebuild switch --flake "${repoPath}#laurel" --sudo'';
-      update = ''nix flake update --flake "${repoPath}" && nixos-rebuild switch --flake "${repoPath}#laurel" --sudo'';
+      update = ''nix flake update --flake "${repoPath}" && rebuild'';
     };
 
     # 沿用 NixOS 提示符的样式，去掉开头的换行。

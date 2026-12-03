@@ -10,7 +10,7 @@ i5-12400 台式机，Plasma 6、Wayland 和 Fcitx5。仓库放在 `~/nixos-confi
 | `update` | 更新 `flake.lock`，随后重建并切换系统 |
 | `nix fmt` | 在仓库根目录格式化 Nix 文件 |
 | `proxy-on` / `proxy-off` | 切换 KDE 和当前 Bash 的代理，新开的 Bash 跟随 KDE |
-| `mihomo-update` | 手动更新订阅、重启 mihomo，显示最近的更新日志 |
+| `mihomo-update` | 下载并校验订阅，随后重启 mihomo |
 | `boot-clean` | 删除系统 profile 的全部历史代，只保留当前代，再重写启动菜单并回收空间 |
 | `sudo fwupdmgr refresh && sudo fwupdmgr update` | 检查并安装设备固件更新 |
 
@@ -22,13 +22,13 @@ i5-12400 台式机，Plasma 6、Wayland 和 Fcitx5。仓库放在 `~/nixos-confi
 
 - `hosts/laurel/` 管主机。引导、网络和数据盘在 `default.nix`，账户在 `users.nix`，用户包和 Plasma 偏好在 `home.nix`。
 - `modules/nixos/desktop.nix` 管桌面、字体、输入法和 Brave。`ddns-go.nix` 管动态 DNS。
-- **代理**的系统服务和订阅目录在 `modules/nixos/mihomo.nix`，下载和校验在同目录的 `mihomo-subscription-update.sh`。KDE 和 Bash 共用的地址在 `modules/home/proxy-client.nix`，终端命令在同目录的 `proxy-client.bash`。
+- **代理**用 `modules/nixos/mihomo.nix` 启用 NixOS 的 mihomo 服务。KDE 和 Bash 共用的地址在 `modules/home/proxy-client.nix`，切换代理和手动更新订阅的命令在同目录的 `proxy-client.bash`。
 - **Neovim** 直接读取 `modules/home/nvim/`。改 Lua 后重开编辑器即可，回滚系统代仍会读取当前工作树。用 `:PackUpdate` 升级插件后一起提交 `nvim-pack-lock.json`。
-- **dsh** 使用 `llm-agents.nix` 打包的生产依赖和 NixOS V8 兼容补丁。dsh 和用户命令行共用 nixpkgs 的 `nodejs_latest`、随附的 npm 和 `pnpm`，版本随 `flake.lock` 更新。`nix build .#dsh` 构建时会检查包内是否夹带其他代理 CLI，并启动 Inspector 验证兼容性。
+- **dsh** 使用 Numtide 的 `llm-agents.nix`。dsh、JSON 语言服务器和命令行共用 nixpkgs 的 `nodejs_26`。npm 随 Node 提供，pnpm 来自同一份 nixpkgs。版本由 `flake.lock` 锁定。
 
 ## 代理与 DDNS
 
-**代理。** 在 `~/.config/mihomo/subscription-url` 写入一行 HTTPS 订阅地址，设为 `0600`，运行 `mihomo-update`。开机沿用上次配置，只有手动更新才拉取订阅。下载或校验失败会保留旧文件。若重启失败，`/var/lib/mihomo-subscription/config.yaml` 已经是新文件。用 `systemctl status mihomo` 查启动状态，再用一次代理请求确认端口可用。
+**代理。** 在 `~/.config/mihomo/subscription-url` 写入一行 HTTPS 订阅地址，设为 `0600`，运行 `mihomo-update`。服务读取 `~/.config/mihomo/subscription.yaml`。手动更新会先校验下载，再替换配置并重启。用 `systemctl status mihomo` 查看运行状态。
 
 客户端默认使用 `127.0.0.1:7890`。订阅要提供 `mixed-port: 7890` 才能同时支持 HTTP 和 SOCKS。端口变更时同步修改 `proxy-client.nix` 的 `address`。已打开的其他 Bash 需要各自切换。
 
@@ -45,7 +45,7 @@ dev=$(ip -6 route show default | awk '{print $5; exit}'); ip -6 addr show dev "$
 - Plasma 会在激活时重置受管文件中的手动修改。面板布局、时钟、代理开关和截图目录可以在 GUI 调。壁纸需放在 `~/Pictures/bliss.jpg`。
 - `Ctrl+Alt+T` 打开 Ghostty。US 键盘用 `Alt+Shift+5` 截全屏、`Alt+Shift+3` 截活动窗口、`Alt+Shift+4` 截选区。
 - Brave 硬解可在播放视频时用 `sudo intel_gpu_top` 看 Video 引擎，或在 `brave://media-internals` 看解码器。
-- 安装 dsh 的终端界面用 `pnpm add -g @deepseek-harness-tui/dsh-tui`。运行 `dsh-tui`（或 `dst`）打开，首次启动会自动安装同版本的 profile 插件。
+- 运行 `dsh-tui` 或 `dst` 打开终端界面。`flake.lock` 的 `dsh-tui-src` 决定插件版本。Home Manager 提供命令，dsh 的插件管理器在首次使用及版本切换时更新 `~/.dsh/profiles/dsh-tui` 里的同一份插件。
 - SSH 仅接受公钥。更换 `~/.ssh/authorized_keys` 时保留现有会话，用新会话验证。
 - root 和 sakura 共用 `/etc/nixos/sakura-password-hash`。改密码用 `sudo sh -c 'umask 077; mkpasswd > /etc/nixos/sakura-password-hash'`，再执行 `rebuild`。
 

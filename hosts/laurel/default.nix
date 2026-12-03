@@ -1,4 +1,5 @@
 {
+  laurelPackages,
   lib,
   pkgs,
   ...
@@ -120,7 +121,8 @@ in
   environment.systemPackages = with pkgs; [
     git
     neovim
-    nodejs_latest
+    laurelPackages.nodejs
+    bubblewrap
     unzip
     usb-modeswitch
     htop

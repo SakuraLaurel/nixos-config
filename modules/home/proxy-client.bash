@@ -25,14 +25,14 @@ _sakura_proxy() {
   esac
 }
 
-mihomo-update() {
-  local url_file="$HOME/.config/mihomo/subscription-url"
-  local status=0
-  if [[ ! -s $url_file ]]; then
-    printf '缺少订阅地址 %s\n' "$url_file" >&2
-    return 1
-  fi
-  sudo systemctl start mihomo-subscription.service || status=$?
-  journalctl -u mihomo-subscription.service -n 8 --no-pager
-  return "$status"
-}
+mihomo-update() (
+  cd "$HOME/.config/mihomo" || exit
+  local tmp
+  tmp=$(mktemp "$PWD/.subscription.XXXXXX") || exit
+  trap 'rm -f "$tmp"' EXIT
+  curl -qfsSL --noproxy '*' --proto '=https' --proto-redir '=https' -A mihomo \
+    --variable url@subscription-url --expand-url '{{url:trim}}' -o "$tmp" &&
+    mihomo -t -d "$PWD" -f "$tmp" &&
+    mv -fT "$tmp" subscription.yaml &&
+    sudo systemctl restart mihomo
+)

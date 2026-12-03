@@ -34,7 +34,7 @@ in
       ninja
       pkg-config
       gdb
-      python315
+      python3
 
       # Neovim 调用的外部工具
       tree-sitter
@@ -52,6 +52,7 @@ in
       wl-clipboard
 
       laurelPackages.dsh
+      laurelPackages.dsh-tui
       bootClean
     ];
 

@@ -90,6 +90,10 @@ in
       user = "sakura";
     };
   };
+  environment.etc."plasmalogin.conf".text = ''
+    [Greeter][Wallpaper][org.kde.image][General]
+    Image=file:///var/lib/plasmalogin/wallpapers/bliss.jpg
+  '';
 
   environment.plasma6.excludePackages = with pkgs.kdePackages; [
     discover

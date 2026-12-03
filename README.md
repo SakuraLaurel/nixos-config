@@ -42,7 +42,8 @@ dev=$(ip -6 route show default | awk '{print $5; exit}'); ip -6 addr show dev "$
 
 ## 桌面与登录
 
-- Plasma 会在激活时重置受管文件中的手动修改。面板布局、时钟、代理开关和截图目录可以在 GUI 调。桌面壁纸用 `~/Pictures/bliss.jpeg`，锁屏壁纸用 `~/Pictures/bliss.jpg`。
+- Plasma 会在激活时重置受管文件中的手动修改。面板布局、时钟、代理开关和截图目录可以在 GUI 调。桌面壁纸用 `~/Pictures/bliss.jpeg`，`Meta+L` 锁屏使用 KDE 默认壁纸。
+- 开机或注销后的登录界面使用 `bliss.jpg`。首次部署或换图时运行 `sudo install -Dm644 ~/Pictures/bliss.jpg /var/lib/plasmalogin/wallpapers/bliss.jpg`。
 - `Ctrl+Alt+T` 打开 Ghostty。US 键盘用 `Alt+Shift+5` 截全屏、`Alt+Shift+3` 截活动窗口、`Alt+Shift+4` 截选区。
 - Brave 硬解可在播放视频时用 `sudo intel_gpu_top` 看 Video 引擎，或在 `brave://media-internals` 看解码器。
 - 运行 `dsh-tui` 或 `dst` 打开终端界面。`flake.lock` 的 `dsh-tui-src` 决定插件版本。Home Manager 提供命令，dsh 的插件管理器在首次使用及版本切换时更新 `~/.dsh/profiles/dsh-tui` 里的同一份插件。

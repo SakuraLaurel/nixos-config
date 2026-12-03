@@ -135,7 +135,6 @@ in
     };
 
     kscreenlocker = {
-      appearance.wallpaper = "${config.home.homeDirectory}/Pictures/bliss.jpg";
       autoLock = false;
       lockOnResume = false;
       lockOnStartup = false;

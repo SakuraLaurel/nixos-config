@@ -17,8 +17,6 @@ let
     "nofail"
     "x-systemd.device-timeout=10s"
   ];
-  # nixos-rebuild boot 后，系统 profile 可能已领先于 /run/current-system。
-  updateBootMenu = "/nix/var/nix/profiles/system/bin/switch-to-configuration boot";
 in
 {
   imports = [
@@ -40,16 +38,8 @@ in
         "https://mirrors.tuna.tsinghua.edu.cn/nix-channels/store?priority=20"
       ];
     };
-    gc = {
-      automatic = true;
-      dates = "weekly";
-      options = "--delete-older-than 7d";
-    };
     optimise.automatic = true;
   };
-
-  # GC 后同步 /boot，清掉指向已删除系统代的菜单项。
-  systemd.services.nix-gc.postStart = updateBootMenu;
 
   boot = {
     kernelPackages = pkgs.linuxPackages_latest;
@@ -65,6 +55,12 @@ in
   networking = {
     hostName = "laurel";
     networkmanager.enable = true;
+  };
+
+  programs.zsh = {
+    enable = true;
+    # 提示符由 Home Manager 的 .zshrc 设置。
+    promptInit = "";
   };
 
   # Wi-Fi 连接勾选「忽略自动 DNS」，避免并行查询 DHCP 下发的 DNS。

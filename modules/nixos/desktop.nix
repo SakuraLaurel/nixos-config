@@ -4,25 +4,6 @@
   ...
 }:
 
-let
-  haruna = "org.kde.haruna.desktop";
-  mediaTypes = [
-    "audio/mpeg"
-    "audio/mp4"
-    "audio/flac"
-    "audio/ogg"
-    "audio/x-opus+ogg"
-    "audio/vnd.wave"
-    # 兼容仍使用旧 MIME 名的 MKV 文件。
-    "video/matroska"
-    "video/x-matroska"
-    "video/mp4"
-    "video/webm"
-    "video/ogg"
-    "video/quicktime"
-    "video/x-msvideo"
-  ];
-in
 {
   environment.sessionVariables.NIXOS_OZONE_WL = "1";
   i18n.inputMethod = {
@@ -115,10 +96,6 @@ in
   programs.kde-pim.enable = false;
   services.orca.enable = false;
   environment.systemPackages = [ pkgs.haruna ];
-  xdg.mime.defaultApplications = {
-    "inode/directory" = "org.kde.dolphin.desktop";
-  }
-  // lib.genAttrs mediaTypes (_: haruna);
 
   programs.brave = {
     enable = true;

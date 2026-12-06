@@ -1,4 +1,8 @@
-{ lib, pkgs, ... }:
+{
+  lib,
+  pkgs,
+  ...
+}:
 {
   systemd.services.ddns-go = {
     description = "ddns-go dynamic DNS client";
@@ -18,28 +22,9 @@
       DynamicUser = true;
       StateDirectory = "ddns-go";
       StateDirectoryMode = "0700";
-      WorkingDirectory = "/var/lib/ddns-go";
       UMask = "0077";
-
       Restart = "on-failure";
       RestartSec = "10s";
-
-      NoNewPrivileges = true;
-      PrivateTmp = true;
-      ProtectSystem = "strict";
-      ProtectHome = true;
-      ProtectKernelTunables = true;
-      ProtectKernelModules = true;
-      ProtectControlGroups = true;
-      LockPersonality = true;
-      CapabilityBoundingSet = "";
-      # 枚举网卡和运行 ip 都需要 AF_NETLINK。
-      RestrictAddressFamilies = [
-        "AF_INET"
-        "AF_INET6"
-        "AF_UNIX"
-        "AF_NETLINK"
-      ];
     };
   };
 }

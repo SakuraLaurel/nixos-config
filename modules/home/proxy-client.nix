@@ -21,13 +21,13 @@ in
     ReversedException = false;
   };
 
-  programs.bash = {
+  programs.zsh = {
     shellAliases = {
       proxy-on = "${proxyCommand} 1";
       proxy-off = "${proxyCommand} 0";
     };
-    initExtra = ''
-      source ${./proxy-client.bash}
+    initContent = ''
+      source ${./proxy-client.sh}
       ${proxyCommand}
     '';
   };

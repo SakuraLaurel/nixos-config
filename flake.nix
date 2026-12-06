@@ -1,5 +1,5 @@
 {
-  description = "Sakura's Intel i5-12400 desktop";
+  description = "Sakura Laurel's i5-12400 + RX 6400 (maybe)";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -62,13 +62,16 @@
               useUserPackages = true;
               extraSpecialArgs = { inherit laurelPackages; };
               backupFileExtension = "bak";
-              sharedModules = [ plasma-manager.homeModules.plasma-manager ];
-              users.sakura = import ./hosts/laurel/home.nix;
+              users.sakura = {
+                imports = [
+                  ./hosts/laurel/home.nix
+                  plasma-manager.homeModules.plasma-manager
+                ];
+              };
             };
           }
         ];
       };
-      packages.${system} = laurelPackages;
       formatter.${system} = pkgs.nixfmt-tree;
     };
 }

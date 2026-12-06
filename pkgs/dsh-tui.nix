@@ -2,7 +2,6 @@
   pkgs,
   dsh,
   nodejs,
-  pnpm,
   src,
 }:
 let
@@ -12,7 +11,7 @@ let
     runtimeInputs = [
       dsh
       nodejs
-      pnpm
+      pkgs.pnpm
       pkgs.bubblewrap
     ];
     text = ''

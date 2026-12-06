@@ -1,22 +1,21 @@
-{
-  laurelPackages,
-  lib,
-  pkgs,
-  ...
-}:
+{ pkgs, ... }:
 
 let
-  # 卷名也是家目录下的挂载点。ganette 跨两块 SSD，共用一个 Btrfs UUID。
-  dataDisks = {
-    maia = "56e5fcd6-897f-42d9-90a6-9d3bec6edc8a";
-    ganette = "f38c6d5a-3652-48cd-a2a2-6f7a18615959";
+  # 默认保留最近 3 代（含当前代）；`gc 1` 只保留当前代，`gc 0` 等非正整数直接报错。
+  gc = pkgs.writeShellApplication {
+    name = "gc";
+    text = ''
+      keep="''${1:-3}"
+      if [[ ! $keep =~ ^[1-9][0-9]*$ ]]; then
+        echo "usage: gc [generations>=1]" >&2
+        exit 2
+      fi
+      if [[ $EUID -ne 0 ]]; then exec /run/wrappers/bin/sudo -- "$0" "$keep"; fi
+      ${pkgs.nix}/bin/nix-env -p /nix/var/nix/profiles/system --delete-generations "+$keep"
+      ${pkgs.nix}/bin/nix-collect-garbage
+      /nix/var/nix/profiles/system/bin/switch-to-configuration boot
+    '';
   };
-  dataMountOptions = [
-    "compress=zstd:3"
-    "noatime"
-    "nofail"
-    "x-systemd.device-timeout=10s"
-  ];
 in
 {
   imports = [
@@ -24,9 +23,11 @@ in
     ./users.nix
     ../../modules/nixos/desktop.nix
     ../../modules/nixos/ddns-go.nix
+    ../../modules/nixos/flatpak.nix
     ../../modules/nixos/mihomo.nix
   ];
 
+  # 不启用 nix.gc：清理只在手动运行 gc 时发生，随后重写启动菜单。
   nix = {
     settings = {
       experimental-features = [
@@ -45,10 +46,7 @@ in
     kernelPackages = pkgs.linuxPackages_latest;
     loader = {
       efi.canTouchEfiVariables = true;
-      systemd-boot = {
-        enable = true;
-        configurationLimit = 10;
-      };
+      systemd-boot.enable = true;
     };
   };
 
@@ -57,54 +55,75 @@ in
     networkmanager.enable = true;
   };
 
+  # 数据盘。系统盘与 EFI 分区由 hardware-configuration.nix 生成。
+  fileSystems = {
+    # 2T 单盘。
+    "/home/sakura/maia" = {
+      device = "/dev/disk/by-uuid/56e5fcd6-897f-42d9-90a6-9d3bec6edc8a";
+      fsType = "btrfs";
+      options = [
+        "compress=zstd"
+        "noatime"
+        "nofail"
+        "x-systemd.device-timeout=10s"
+      ];
+    };
+    "/home/sakura/ganette" = {
+      # 两块 256G SSD 组成一个 Btrfs 卷，共用一个 UUID。
+      device = "/dev/disk/by-uuid/f38c6d5a-3652-48cd-a2a2-6f7a18615959";
+      fsType = "btrfs";
+      options = [
+        "compress=zstd"
+        "noatime"
+        "nofail"
+        "x-systemd.device-timeout=10s"
+      ];
+    };
+  };
+
+  # 启动不等网络就绪。依赖 network-online.target 的服务可能早于联网启动。
+  systemd.services.NetworkManager-wait-online.enable = false;
+
+  services = {
+    btrfs.autoScrub.enable = true;
+    fwupd.enable = true;
+    openssh = {
+      enable = true;
+      settings = {
+        PermitRootLogin = "no";
+        PasswordAuthentication = false;
+        KbdInteractiveAuthentication = false;
+      };
+    };
+    # Wi-Fi 连接勾选「忽略自动 DNS」，避免并行查询 DHCP 下发的 DNS。
+    resolved = {
+      enable = true;
+      settings.Resolve = {
+        DNS = [
+          "223.5.5.5"
+          "119.29.29.29"
+        ];
+        Domains = [ "~." ];
+      };
+    };
+  };
+
+  hardware = {
+    # USB 无线网卡会先枚举成 U 盘，需 usb_modeswitch 切到网卡模式。
+    usb-modeswitch.enable = true;
+    graphics = {
+      enable = true;
+      extraPackages = with pkgs; [
+        intel-media-driver # VA-API（iHD）
+        vpl-gpu-rt # Intel Quick Sync / oneVPL
+      ];
+    };
+  };
+
   programs.zsh = {
     enable = true;
     # 提示符由 Home Manager 的 .zshrc 设置。
     promptInit = "";
-  };
-
-  # Wi-Fi 连接勾选「忽略自动 DNS」，避免并行查询 DHCP 下发的 DNS。
-  services.resolved = {
-    enable = true;
-    settings.Resolve = {
-      DNS = [
-        "223.5.5.5"
-        "119.29.29.29"
-      ];
-      Domains = [ "~." ];
-    };
-  };
-
-  fileSystems = lib.mapAttrs' (
-    name: uuid:
-    lib.nameValuePair "/home/sakura/${name}" {
-      device = "/dev/disk/by-uuid/${uuid}";
-      fsType = "btrfs";
-      options = dataMountOptions;
-    }
-  ) dataDisks;
-
-  # 启动不等网络就绪。依赖 network-online.target 的服务可能早于联网启动。
-  systemd.services.NetworkManager-wait-online.enable = false;
-  hardware.usb-modeswitch.enable = true;
-  services.btrfs.autoScrub.enable = true;
-  services.fwupd.enable = true;
-
-  services.openssh = {
-    enable = true;
-    settings = {
-      PermitRootLogin = "no";
-      PasswordAuthentication = false;
-      KbdInteractiveAuthentication = false;
-    };
-  };
-
-  hardware.graphics = {
-    enable = true;
-    extraPackages = with pkgs; [
-      intel-media-driver # VA-API（iHD）
-      vpl-gpu-rt # Intel Quick Sync / oneVPL
-    ];
   };
 
   time.timeZone = "Asia/Shanghai";
@@ -113,10 +132,10 @@ in
   # SSH 会话也需要 xterm-ghostty 等 terminfo。
   environment.enableAllTerminfo = true;
   environment.systemPackages = with pkgs; [
+    gc
     git
     neovim
-    laurelPackages.nodejs
-    bubblewrap
+    nodejs_26
     unzip
     usb-modeswitch
     htop

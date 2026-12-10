@@ -1,100 +1,87 @@
 assert(vim.fn.has('nvim-0.12') == 1, 'This configuration requires Neovim 0.12+')
+vim.loader.enable()
 
 vim.g.mapleader = ' '
 
-for name, value in pairs({
-    number = true,
-    cursorline = true,
-    signcolumn = 'yes',
-    scrolloff = 10,
-    list = true,
-    listchars = 'tab:» ,trail:·,nbsp:␣',
-    breakindent = true,
-    expandtab = true,
-    tabstop = 4,
-    shiftwidth = 0,
-    ignorecase = true,
-    smartcase = true,
-    inccommand = 'split',
-    splitright = true,
-    splitbelow = true,
-    undofile = true,
-    updatetime = 250,
-    confirm = true,
-    winborder = 'rounded',
-    wrap = true,
-    smoothscroll = true,
-    background = 'light',
-}) do
-    vim.o[name] = value
-end
+vim.o.number = true
+vim.o.cursorline = true
+vim.o.signcolumn = 'yes'
+vim.o.scrolloff = 10
+vim.o.list = true
+vim.o.listchars = 'tab:» ,trail:·,nbsp:␣'
+vim.o.breakindent = true
+vim.o.expandtab = true
+vim.o.tabstop = 4
+vim.o.shiftwidth = 0
+vim.o.ignorecase = true
+vim.o.smartcase = true
+vim.o.inccommand = 'split'
+vim.o.splitright = true
+vim.o.splitbelow = true
+vim.o.undofile = true
+vim.o.updatetime = 250
+vim.o.confirm = true
+vim.o.winborder = 'rounded'
+vim.o.smoothscroll = true
+-- 把系统剪贴板初始化移出同步启动流程。
 vim.schedule(function() vim.o.clipboard = 'unnamedplus' end)
 
--- 钩子要早于 vim.pack.add 注册，才能处理首次安装。
-vim.api.nvim_create_autocmd('PackChanged', {
-    callback = function(ev)
-        local data = ev.data
-        if data.spec.name ~= 'nvim-treesitter' or data.kind == 'delete' then return end
-        if not data.active then vim.cmd.packadd('nvim-treesitter') end
-        vim.cmd('TSUpdate')
-    end,
-})
-
-local gh = function(repo) return 'https://github.com/' .. repo end
-
-vim.pack.add({
-    { src = gh('rose-pine/neovim'),                name = 'rose-pine' },
-    { src = gh('nvim-treesitter/nvim-treesitter'), version = 'main' },
-    gh('neovim/nvim-lspconfig'),
-    -- v1 支持下面使用的 Lua 匹配器。
-    { src = gh('saghen/blink.cmp'),      version = vim.version.range('1') },
-    gh('ibhagwan/fzf-lua'),
-    gh('nvim-mini/mini.icons'),
-    gh('stevearc/conform.nvim'),
-    gh('stevearc/oil.nvim'),
-    gh('lewis6991/gitsigns.nvim'),
-    gh('esmuellert/codediff.nvim'),
-    gh('MeanderingProgrammer/render-markdown.nvim'),
-    gh('gaoDean/autolist.nvim'),
-    gh('windwp/nvim-autopairs'),
-})
-vim.cmd.packadd('nvim.undotree')
+vim.cmd('packadd! nvim.undotree')
 
 vim.cmd.colorscheme('rose-pine-dawn')
 
-for _, plugin in ipairs({
-    'mini.icons', 'oil', 'gitsigns', 'nvim-autopairs', 'autolist',
-}) do
-    require(plugin).setup()
-end
+require('mini.icons').setup()
+require('oil').setup()
+local gitsigns = require('gitsigns')
+gitsigns.setup({
+    on_attach = function(buf)
+        local function map_hunk(lhs, direction, desc)
+            vim.keymap.set('n', lhs, function()
+                if vim.wo.diff then
+                    vim.cmd.normal({ args = { vim.v.count1 .. lhs }, bang = true })
+                else
+                    -- Gitsigns 默认只跳转未暂存的改动。
+                    gitsigns.nav_hunk(direction, { target = 'all' })
+                end
+            end, { buf = buf, desc = desc })
+        end
 
--- 这三种嵌入格式需要额外解析器，LaTeX 还需要转换工具。
-require('render-markdown').setup({
-    html = { enabled = false },
-    latex = { enabled = false },
-    yaml = { enabled = false },
+        map_hunk(']c', 'next', 'Next change')
+        map_hunk('[c', 'prev', 'Previous change')
+    end,
 })
-
+require('nvim-autopairs').setup()
+require('autolist').setup()
 vim.api.nvim_create_autocmd('FileType', {
     pattern = { 'markdown', 'text', 'tex', 'plaintex', 'norg' },
     callback = function(ev)
-        vim.keymap.set('i', '<CR>', '<CR><cmd>AutolistNewBullet<cr>', { buffer = ev.buf, desc = 'Continue list' })
+        vim.keymap.set('i', '<CR>', '<CR><cmd>AutolistNewBullet<cr>', { buf = ev.buf, desc = 'Continue list' })
     end,
 })
+
+require('render-markdown').setup({
+    -- HTML 和 LaTeX 需要额外解析器，LaTeX 还需要转换工具。
+    html = { enabled = false },
+    latex = { enabled = false },
+    -- YAML front matter 显示源文本。
+    yaml = { enabled = false },
+    sign = { enabled = false },
+})
+
 require('blink.cmp').setup({
-    fuzzy = { implementation = 'lua' },
+    -- Markdown 中实测补全效果较差，因此禁用 blink.cmp。
     enabled = function()
         return vim.bo.filetype ~= 'markdown'
     end,
     signature = { enabled = true },
 })
-require('fzf-lua').register_ui_select()
-require('conform').setup({
+local fzf = require('fzf-lua')
+fzf.setup({ fzf_colors = true })
+fzf.register_ui_select()
+local conform = require('conform')
+conform.setup({
     default_format_opts = { lsp_format = 'fallback' },
-    -- C++ 保留手动格式化。
-    format_on_save = function(buf)
-        if vim.bo[buf].filetype ~= 'cpp' then return {} end
-    end,
+    format_on_save = {},
     formatters_by_ft = {
         c = { 'clang_format' },
         cpp = { 'clang_format' },
@@ -106,20 +93,17 @@ require('conform').setup({
     },
 })
 
-require('nvim-treesitter').install({
-    'python', 'c', 'cpp', 'lua', 'luadoc', 'vim', 'vimdoc', 'query',
-    'json', 'json5', 'toml', 'markdown', 'markdown_inline',
-})
-vim.treesitter.language.register('json5', { 'jsonc', 'json5' })
 vim.api.nvim_create_autocmd('FileType', {
     callback = function(ev)
         local lang = vim.treesitter.language.get_lang(ev.match)
-        -- 首次安装解析器是异步的，加载成功后才能启动高亮。
         if lang and vim.treesitter.language.add(lang) then vim.treesitter.start(ev.buf, lang) end
     end,
 })
 
-vim.lsp.config('*', { capabilities = require('blink.cmp').get_lsp_capabilities() })
+-- 让 clangd 从项目使用的系统 GCC 获取标准库头文件。
+vim.lsp.config('clangd', {
+    cmd = { 'clangd', '--query-driver=/usr/bin/cc,/usr/bin/c++,/usr/bin/gcc,/usr/bin/g++' },
+})
 vim.lsp.config('lua_ls', {
     settings = {
         Lua = {
@@ -133,7 +117,6 @@ vim.diagnostic.config({ severity_sort = true, virtual_text = true, float = { sou
 
 vim.api.nvim_create_autocmd('TextYankPost', { callback = function() vim.hl.on_yank() end })
 
-local fzf, gs = require('fzf-lua'), require('gitsigns')
 local function map(mode, lhs, rhs, description)
     vim.keymap.set(mode, lhs, rhs, { desc = description })
 end
@@ -147,12 +130,12 @@ map('n', '<C-k>', '<C-w><C-k>', 'Focus upper window')
 map('n', '-', '<Cmd>Oil<CR>', 'Open parent directory')
 map('n', '<leader>u', '<Cmd>Undotree<CR>', 'Undotree')
 map('n', '<leader>q', vim.diagnostic.setloclist, 'Diagnostic list')
-map('', '<leader>f', function() require('conform').format({ async = true }) end, 'Format buffer')
+map({ 'n', 'x' }, '<leader>f', function() conform.format({ async = true }) end, 'Format buffer or selection')
 map('n', '<leader>th', function()
     local hints = vim.lsp.inlay_hint
     hints.enable(not hints.is_enabled())
-end, 'Toggle inlay hints')
-map('n', '<leader>tb', gs.toggle_current_line_blame, 'Toggle line blame')
+end, 'Toggle inlay hints globally')
+map('n', '<leader>tb', gitsigns.toggle_current_line_blame, 'Toggle line blame')
 
 map('n', '<leader>sh', fzf.helptags, 'Search help')
 map('n', '<leader>sk', fzf.keymaps, 'Search keymaps')
@@ -177,10 +160,9 @@ map('n', 'grt', fzf.lsp_typedefs, 'Type definitions')
 map('n', 'gO', fzf.lsp_document_symbols, 'Document symbols')
 map('n', 'gW', fzf.lsp_live_workspace_symbols, 'Workspace symbols')
 
-map('n', ']c', function() gs.nav_hunk('next') end, 'Next hunk')
-map('n', '[c', function() gs.nav_hunk('prev') end, 'Prev hunk')
-map('n', '<leader>gb', function() gs.blame_line({ full = true }) end, 'Git blame line')
+map('n', '<leader>gb', function() gitsigns.blame_line({ full = true }) end, 'Git blame line')
 map('n', '<leader>gd', '<Cmd>CodeDiff<CR>', 'Git changes')
 map('n', '<leader>gf', '<Cmd>CodeDiff file HEAD<CR>', 'Git diff file vs HEAD')
 map('n', '<leader>gh', '<Cmd>CodeDiff history<CR>', 'Git history')
-map('x', '<leader>gh', ':CodeDiff history<cr>', 'Git history of selection')
+-- 可视模式下，冒号命令会带上选区的行范围。
+map('x', '<leader>gh', ':CodeDiff history<CR>', 'Git history of selection')

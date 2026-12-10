@@ -100,10 +100,23 @@ vim.api.nvim_create_autocmd('FileType', {
     end,
 })
 
--- 让 clangd 从项目使用的系统 GCC 获取标准库头文件。
-vim.lsp.config('clangd', {
-    cmd = { 'clangd', '--query-driver=/usr/bin/cc,/usr/bin/c++,/usr/bin/gcc,/usr/bin/g++' },
-})
+if vim.fn.has('linux') == 1 then
+    local drivers = {}
+    for _, compiler in ipairs({ 'cc', 'c++', 'gcc', 'g++', 'clang', 'clang++' }) do
+        local path = vim.fn.exepath(compiler)
+        if path ~= '' then
+            drivers[#drivers + 1] = path
+            -- Nix 的编译数据库可能记录同一编译器在 store 中的路径。
+            local resolved = vim.uv.fs_realpath(path)
+            if resolved then drivers[#drivers + 1] = resolved end
+        end
+    end
+    if #drivers > 0 then
+        vim.lsp.config('clangd', {
+            cmd = { 'clangd', '--query-driver=' .. table.concat(vim.list.unique(drivers), ',') },
+        })
+    end
+end
 vim.lsp.config('lua_ls', {
     settings = {
         Lua = {
@@ -115,7 +128,9 @@ vim.lsp.config('lua_ls', {
 vim.lsp.enable({ 'ty', 'ruff', 'clangd', 'lua_ls', 'jsonls', 'tombi', 'rumdl' })
 vim.diagnostic.config({ severity_sort = true, virtual_text = true, float = { source = 'if_many' } })
 
-vim.api.nvim_create_autocmd('TextYankPost', { callback = function() vim.hl.on_yank() end })
+-- 0.13 用 hl_op 取代了 on_yank，0.12 没有前者。
+---@diagnostic disable-next-line: deprecated
+vim.api.nvim_create_autocmd('TextYankPost', { callback = function() (vim.hl.hl_op or vim.hl.on_yank)() end })
 
 local function map(mode, lhs, rhs, description)
     vim.keymap.set(mode, lhs, rhs, { desc = description })
